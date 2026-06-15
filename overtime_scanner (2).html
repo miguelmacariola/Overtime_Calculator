@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DTR Overtime Scanner & Calculator</title>
+
+    <!-- Tailwind CSS for modern, responsive UI styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter for clean, legible typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- PDF.js for parsing uploaded PDF documents locally -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+
+    <!-- jsPDF and jsPDF-AutoTable for professional PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff', 100: '#e0f2fe', 500: '#0ea5e9',
+                            600: '#0284c7', 700: '#0369a1', 900: '#0c4a6e', 
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .dropzone-active {
+            border-color: #0284c7 !important;
+            background-color: #f0f9ff !important;
+            transform: scale(1.01);
+            transition: all 0.2s ease;
+        }
+
+        .modal-backdrop { backdrop-filter: blur(4px); }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Top Navigation -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-brand-600">
+                    <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
+                    <line x1="16" x2="16" y1="2" y2="6"/>
+                    <line x1="8" x2="8" y1="2" y2="6"/>
+                    <line x1="3" x2="21" y1="10" y2="10"/>
+                    <path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/>
+                </svg>
+                <h1 class="text-xl font-semibold text-slate-900 tracking-tight">Overtime Scanner</h1>
+            </div>
+
+            <div class="flex items-center gap-1">
+                <!-- Settings Button -->
+                <button onclick="toggleSettingsModal()" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-500 hover:text-brand-600 hover:bg-brand-50 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500" aria-label="Settings" title="Configure Salary & Financials">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>
+                    </svg>
+                </button>
+                <!-- Help Button -->
+                <button onclick="toggleHelpModal()" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-500 hover:text-brand-600 hover:bg-brand-50 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500" aria-label="Help Guide" title="How to use this tool">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <!-- Welcome Section -->
+        <div class="mb-8 text-center sm:text-left">
+            <h2 class="text-2xl font-bold text-slate-900">Upload Daily Time Records (DTR)</h2>
+            <p class="text-slate-500 mt-1">Upload multiple DTR PDFs to calculate valid overtime and estimated pay.</p>
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <div id="dropzone" class="border-2 border-dashed border-slate-300 rounded-xl bg-white p-12 text-center cursor-pointer hover:border-brand-500 hover:bg-slate-50 transition-all shadow-sm">
+            <input type="file" id="fileInput" class="hidden" accept=".pdf" multiple />
+            <div class="flex flex-col items-center justify-center pointer-events-none">
+                <svg class="w-12 h-12 text-slate-400 mb-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>
+                </svg>
+                <h3 class="text-lg font-medium text-slate-900">Click to upload or drag and drop</h3>
+                <p class="text-sm text-slate-500 mt-1">Select multiple PDF files to process batches.</p>
+            </div>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loadingIndicator" class="hidden mt-8 flex flex-col items-center justify-center text-brand-600">
+            <svg class="animate-spin h-8 w-8 mb-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span class="text-sm font-medium">Scanning documents...</span>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="hidden mt-10">
+            
+            <div class="flex flex-col gap-6 mb-6">
+                <!-- Top Row: Employee Info & Actions -->
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <!-- Employee Summary Block (Focus First) -->
+                    <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-l-brand-500 border-y border-r border-slate-200 flex-grow w-full md:max-w-md">
+                        <h3 class="text-xs uppercase tracking-wider text-slate-500 font-bold mb-2">Employee Information</h3>
+                        <div class="flex flex-col gap-1">
+                            <div class="flex items-baseline gap-2">
+                                <span id="empName" class="text-xl font-bold text-slate-900 truncate">-</span>
+                            </div>
+                            <div class="flex items-center gap-2 text-sm">
+                                <span class="text-slate-500 font-medium">Periods Scanned:</span>
+                                <span id="empMonths" class="text-slate-700 font-semibold truncate">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Export & Action Buttons -->
+                    <div class="flex flex-wrap gap-2 w-full md:w-auto justify-start md:justify-end">
+                        <button onclick="clearData()" class="px-4 py-2 bg-white border border-red-200 text-red-600 rounded-lg hover:bg-red-50 font-medium text-sm shadow-sm transition-colors flex items-center gap-2 focus:ring-2 focus:ring-red-500">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                            Clear Data
+                        </button>
+                        <button onclick="exportToCSV()" class="px-4 py-2 bg-white border border-brand-600 text-brand-700 rounded-lg hover:bg-brand-50 font-medium text-sm shadow-sm transition-colors flex items-center gap-2 focus:ring-2 focus:ring-brand-500">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
+                            </svg>
+                            CSV
+                        </button>
+                        <button onclick="exportToPDF()" class="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700 font-medium text-sm shadow-sm transition-colors flex items-center gap-2 focus:ring-2 focus:ring-brand-500">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+                            </svg>
+                            PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Financial Summary Block -->
+                <div id="financialSummaryBlock" class="hidden bg-emerald-50 p-5 rounded-xl shadow-sm border border-emerald-200 w-full">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3 gap-2">
+                        <h3 class="text-sm uppercase tracking-wider text-emerald-800 font-bold flex items-center gap-2">
+                            Financial Estimates (This Tab)
+                        </h3>
+                        <button onclick="toggleSettingsModal()" class="text-emerald-600 hover:text-emerald-800 underline text-xs capitalize cursor-pointer focus:outline-none flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                            Edit Salary Setup
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm divide-y sm:divide-y-0 sm:divide-x divide-emerald-200 mt-2">
+                        <div class="flex flex-col pt-2 sm:pt-0">
+                            <span class="text-emerald-600 font-medium text-xs mb-1">Est. Gross OT Pay</span>
+                            <span id="summaryGross" class="font-semibold text-emerald-900 text-lg">-</span>
+                        </div>
+                        <div class="flex flex-col pt-2 sm:pt-0 sm:pl-4">
+                            <span class="text-emerald-600 font-medium text-xs mb-1">Less: Est. Tax (20%)</span>
+                            <span id="summaryTax" class="text-emerald-700 text-lg">-</span>
+                        </div>
+                        <div class="flex flex-col pt-2 sm:pt-0 sm:pl-4">
+                            <span class="text-emerald-800 font-bold text-xs mb-1">Est. Net OT Pay</span>
+                            <span id="summaryNet" class="font-bold text-emerald-900 text-lg">-</span>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-emerald-600 mt-4 italic">* Disclaimer: Computed net and gross OT pay are estimates only and may differ from actual payroll.</p>
+                </div>
+            </div>
+
+            <!-- Multi-file Tab Navigation -->
+            <div class="mb-4 border-b border-slate-200">
+                <nav id="tabsContainer" class="flex space-x-2 overflow-x-auto hide-scrollbar" aria-label="Tabs">
+                    <!-- Tabs dynamically injected here -->
+                </nav>
+            </div>
+
+            <!-- Overtime Table -->
+            <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden mb-6">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200">
+                        <thead class="bg-slate-50">
+                            <tr>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Date</th>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Time In</th>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Time Out</th>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">OT In<br><span class="text-[10px] font-normal lowercase">(Expected)</span></th>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">OT Out<br><span class="text-[10px] font-normal lowercase">(Actual)</span></th>
+                                <th scope="col" class="px-4 py-3 text-left text-xs font-bold text-brand-700 uppercase tracking-wider">OT Hours</th>
+                                <!-- Financial Headers (Hidden by default) -->
+                                <th scope="col" class="financial-col hidden px-4 py-3 text-right text-xs font-semibold text-emerald-700 uppercase tracking-wider">Rate<br><span class="text-[10px] font-normal lowercase">(Multiplier)</span></th>
+                                <th scope="col" class="financial-col hidden px-4 py-3 text-right text-xs font-bold text-emerald-700 uppercase tracking-wider">Est. Pay</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody" class="bg-white divide-y divide-slate-200">
+                            <!-- Rows injected here based on selected tab -->
+                        </tbody>
+                        <tfoot id="tableFoot" class="bg-slate-50 hidden">
+                            <tr>
+                                <td colspan="5" class="px-4 py-4 text-right font-bold text-slate-900 text-sm">Valid OT (This Month):</td>
+                                <td id="totalOtText" class="px-4 py-4 font-bold text-brand-700 text-sm whitespace-nowrap">0h 0m</td>
+                                <td class="financial-col hidden px-4 py-4 text-right font-bold text-emerald-900 text-sm">Est. Gross:</td>
+                                <td id="totalPayText" class="financial-col hidden px-4 py-4 text-right font-bold text-emerald-700 text-sm whitespace-nowrap">₱0.00</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <!-- Empty State -->
+                <div id="noDataMessage" class="hidden py-12 text-center">
+                    <p class="text-slate-500 text-sm">No valid overtime entries (>= 2 hours) found in this document.</p>
+                </div>
+            </div>
+            
+            <p id="exportNotice" class="text-xs text-slate-400 text-right hidden">
+                * Note: Using Export PDF or CSV will compile data from ALL tabs chronologically into one consolidated report.
+            </p>
+        </div>
+    </main>
+
+    <!-- Custom Dialog Modal (Replaces native alerts and confirms) -->
+    <div id="dialogModal" class="fixed inset-0 z-[60] hidden" aria-labelledby="dialog-title" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-slate-900 bg-opacity-50 transition-opacity modal-backdrop"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto">
+            <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+                <div class="relative transform overflow-hidden rounded-xl bg-white text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-sm">
+                    <div class="bg-white px-4 pb-4 pt-5 sm:p-6 sm:pb-4">
+                        <div class="sm:flex sm:items-start">
+                            <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left w-full">
+                                <h3 class="text-lg font-semibold leading-6 text-slate-900" id="dialogTitle">Notice</h3>
+                                <div class="mt-2">
+                                    <p class="text-sm text-slate-500" id="dialogMessage"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6 gap-2" id="dialogActions">
+                        <!-- Buttons injected here dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-slate-900 bg-opacity-50 transition-opacity modal-backdrop" onclick="toggleSettingsModal()"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto">
+            <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+                <div class="relative transform overflow-hidden rounded-xl bg-white text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-md">
+                    <div class="bg-white px-4 pb-4 pt-5 sm:p-6 sm:pb-4">
+                        <div class="sm:flex sm:items-start">
+                            <div class="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 sm:mx-0 sm:h-10 sm:w-10">
+                                <svg class="h-6 w-6 text-slate-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </div>
+                            <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left w-full">
+                                <h3 class="text-lg font-semibold leading-6 text-slate-900" id="modal-title">Financial Settings</h3>
+                                <div class="mt-4">
+                                    <label for="salaryInput" class="block text-sm font-medium leading-6 text-slate-900">Monthly Salary (PHP)</label>
+                                    <p class="text-xs text-slate-500 mb-2">We use the Civil Service formula: <br><code>(Salary / 22 days) / 8 hours</code> = Hourly Rate.</p>
+                                    <div class="relative mt-2 rounded-md shadow-sm">
+                                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                            <span class="text-slate-500 sm:text-sm">₱</span>
+                                        </div>
+                                        <input type="number" name="salary" id="salaryInput" class="block w-full rounded-md border-0 py-2 pl-7 pr-4 text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-600 sm:text-sm sm:leading-6" placeholder="0.00">
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-3 italic">Leave blank or 0 to hide financial calculations.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
+                        <button type="button" onclick="saveSettings()" class="inline-flex w-full justify-center rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-500 sm:ml-3 sm:w-auto">Save & Apply</button>
+                        <button type="button" onclick="toggleSettingsModal()" class="mt-3 inline-flex w-full justify-center rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50 sm:mt-0 sm:w-auto">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="fixed inset-0 z-50 hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-slate-900 bg-opacity-50 transition-opacity modal-backdrop" onclick="toggleHelpModal()"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto">
+            <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+                <div class="relative transform overflow-hidden rounded-xl bg-white text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg">
+                    <div class="bg-white px-4 pb-4 pt-5 sm:p-6 sm:pb-4">
+                        <div class="sm:flex sm:items-start">
+                            <div class="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-brand-100 sm:mx-0 sm:h-10 sm:w-10">
+                                <svg class="h-6 w-6 text-brand-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+                                </svg>
+                            </div>
+                            <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left">
+                                <h3 class="text-lg font-semibold leading-6 text-slate-900" id="modal-title">How to Use the Overtime Scanner</h3>
+                                <div class="mt-4 space-y-3 text-sm text-slate-600">
+                                    <h4 class="font-semibold text-slate-800">1. Batch Uploading</h4>
+                                    <p>Drag and drop multiple DTR PDFs at once. The app organizes files chronologically.</p>
+                                    
+                                    <h4 class="font-semibold text-slate-800">2. Overtime Calculation</h4>
+                                    <ul class="list-disc pl-5 space-y-1">
+                                        <li><strong>Expected Time Out:</strong> Calculated strictly as exactly <strong>9 hours</strong> after your adjusted Time In (Floor: 7 AM).</li>
+                                        <li><strong>Cutoff:</strong> No OT counted beyond 9:00 PM.</li>
+                                        <li><strong>Rules:</strong> Must be >= 2 hours. If OT > 3 hours, a 1-hour break is deducted.</li>
+                                    </ul>
+
+                                    <h4 class="font-semibold text-slate-800">3. Financial Setup (New!)</h4>
+                                    <p>Click the <strong>Settings (Gear icon)</strong> at the top right to enter your Monthly Salary. The app calculates:</p>
+                                    <ul class="list-disc pl-5 space-y-1 text-xs">
+                                        <li>Hourly Rate = (Salary / 22) / 8</li>
+                                        <li>Weekdays Multiplier: 1.25x</li>
+                                        <li>Weekends (Sat/Sun) Multiplier: 1.5x</li>
+                                        <li>Net Pay removes a flat 20% Tax.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
+                        <button type="button" onclick="toggleHelpModal()" class="inline-flex w-full justify-center rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-500 sm:ml-3 sm:w-auto">Understood</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // Global App State
+        let appState = {
+            employeeName: '',
+            monthlySalary: 0,
+            documents: [], // Array of { id, monthStr, monthName, entries: [], totalMins, sortValue }
+            activeTabIndex: 0
+        };
+
+        const MONTH_MAP = {
+            "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
+            "july": 7, "august": 8, "september": 9, "october": 10, "november": 11, "december": 12
+        };
+
+        // Initialize PDF.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        // DOM Elements
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const resultsSection = document.getElementById('resultsSection');
+        const tabsContainer = document.getElementById('tabsContainer');
+        const tableBody = document.getElementById('tableBody');
+        const tableFoot = document.getElementById('tableFoot');
+        const noDataMessage = document.getElementById('noDataMessage');
+        const exportNotice = document.getElementById('exportNotice');
+
+        // Number Formatter for PHP Currency
+        const currencyFormatter = new Intl.NumberFormat('en-PH', {
+            style: 'currency',
+            currency: 'PHP',
+            minimumFractionDigits: 2
+        });
+
+        // Event Listeners
+        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dropzone-active'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dropzone-active'));
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dropzone-active');
+            if (e.dataTransfer.files.length > 0) handleFiles(e.dataTransfer.files);
+        });
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) handleFiles(e.target.files);
+        });
+
+        // --- Modals & Settings ---
+        function toggleHelpModal() { document.getElementById('helpModal').classList.toggle('hidden'); }
+        
+        function toggleSettingsModal() { 
+            const modal = document.getElementById('settingsModal');
+            if (modal.classList.contains('hidden')) {
+                document.getElementById('salaryInput').value = appState.monthlySalary > 0 ? appState.monthlySalary : '';
+            }
+            modal.classList.toggle('hidden'); 
+        }
+
+        // Custom Modal Logic to replace native alert() and confirm()
+        const dialogModal = document.getElementById('dialogModal');
+        
+        function closeDialog() {
+            dialogModal.classList.add('hidden');
+        }
+
+        function showAlert(title, message) {
+            document.getElementById('dialogTitle').textContent = title;
+            document.getElementById('dialogMessage').innerHTML = message;
+            document.getElementById('dialogActions').innerHTML = `<button onclick="closeDialog()" class="inline-flex w-full justify-center rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-500 sm:ml-3 sm:w-auto">OK</button>`;
+            dialogModal.classList.remove('hidden');
+        }
+
+        function showConfirm(title, message, onConfirm) {
+            document.getElementById('dialogTitle').textContent = title;
+            document.getElementById('dialogMessage').innerHTML = message;
+            
+            window._dialogCancel = closeDialog;
+            window._dialogConfirm = () => {
+                closeDialog();
+                if (onConfirm) onConfirm();
+            };
+
+            document.getElementById('dialogActions').innerHTML = `
+                <button onclick="window._dialogConfirm()" class="inline-flex w-full justify-center rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 sm:ml-3 sm:w-auto">Yes, Clear Data</button>
+                <button onclick="window._dialogCancel()" class="mt-3 inline-flex w-full justify-center rounded-lg bg-white px-3 py-2 text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50 sm:mt-0 sm:w-auto">Cancel</button>
+            `;
+            dialogModal.classList.remove('hidden');
+        }
+
+        function saveSettings() {
+            const rawVal = document.getElementById('salaryInput').value;
+            appState.monthlySalary = parseFloat(rawVal) || 0;
+            toggleSettingsModal();
+            
+            if (appState.documents.length > 0) {
+                renderResults(); // Re-render to show/hide financial columns and recalculate
+            }
+        }
+
+        // --- Core Flow ---
+        function resetUIForUpload() {
+            resultsSection.classList.add('hidden');
+            dropzone.classList.remove('hidden');
+            loadingIndicator.classList.add('hidden');
+            fileInput.value = '';
+            appState.employeeName = '';
+            appState.documents = [];
+            appState.activeTabIndex = 0;
+            // Note: We deliberately KEEP the monthlySalary intact between resets for better UX unless explicitly cleared
+        }
+
+        function clearData() {
+            showConfirm("Clear Data", "Are you sure you want to clear all extracted data and financial settings?", () => {
+                resetUIForUpload();
+                appState.monthlySalary = 0;
+                document.getElementById('salaryInput').value = '';
+            });
+        }
+
+        async function handleFiles(files) {
+            if (!files || files.length === 0) return;
+            const filesArray = Array.from(files);
+            resetUIForUpload();
+            dropzone.classList.add('hidden');
+            loadingIndicator.classList.remove('hidden');
+
+            let processingErrors = [];
+
+            try {
+                for (let i = 0; i < filesArray.length; i++) {
+                    const file = filesArray[i];
+                    if (file.type !== 'application/pdf') {
+                        processingErrors.push(`Skipped <strong>${file.name}</strong> (Not a PDF file)`);
+                        continue;
+                    }
+                    const arrayBuffer = await file.arrayBuffer();
+                    const extractedText = await extractTextFromPDF(arrayBuffer);
+                    const parseResult = parseAndAppendDTR(extractedText, file.name);
+                    
+                    if (parseResult !== true) {
+                        processingErrors.push(parseResult);
+                    }
+                }
+
+                if (appState.documents.length > 0) {
+                    appState.documents.sort((a, b) => a.sortValue - b.sortValue);
+                    renderTabs();
+                    renderResults();
+                    exportNotice.classList.toggle('hidden', appState.documents.length <= 1);
+                    
+                    if (processingErrors.length > 0) {
+                        showAlert("Processing Notices", processingErrors.join("<br><br>"));
+                    }
+                } else {
+                    showAlert("No Data", "No valid DTR data was extracted from the uploaded file(s).");
+                    resetUIForUpload();
+                }
+            } catch (error) {
+                console.error(error);
+                showAlert("Error", "Error processing files: " + error.message);
+                resetUIForUpload();
+            } finally {
+                loadingIndicator.classList.add('hidden');
+            }
+        }
+
+        async function extractTextFromPDF(arrayBuffer) {
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let fullText = "";
+            for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                const page = await pdf.getPage(pageNum);
+                const textContent = await page.getTextContent();
+                let lastY = -1;
+                for (const item of textContent.items) {
+                    if (lastY !== -1 && Math.abs(lastY - item.transform[5]) > 5) fullText += "\n";
+                    fullText += item.str + " ";
+                    lastY = item.transform[5];
+                }
+                fullText += "\n\n";
+            }
+            return fullText;
+        }
+
+        function parseAndAppendDTR(text, fileName) {
+            const nameMatch = text.match(/\(([A-Z\s,-]+)\)/i);
+            const parsedName = nameMatch ? nameMatch[1].trim() : "Unknown Employee";
+
+            if (appState.employeeName === '') appState.employeeName = parsedName;
+            else if (appState.employeeName !== parsedName) {
+                return `Security Check: <strong>${fileName}</strong> belongs to [${parsedName}], but you are currently processing files for [${appState.employeeName}]. This file was skipped.`;
+            }
+
+            const monthMatch = text.match(/month of\s*([A-Za-z]+)\s+(\d{4})/i);
+            let monthName = "Unknown", monthStr = fileName, parsedYear = 0;
+
+            if (monthMatch) {
+                monthName = monthMatch[1]; 
+                parsedYear = parseInt(monthMatch[2]);
+                monthStr = `${monthName} ${parsedYear}`; 
+            }
+
+            const monthNum = MONTH_MAP[monthName.toLowerCase()] || 0;
+            const chronologicalSortValue = (parsedYear * 100) + monthNum;
+
+            let currentDocument = {
+                id: Date.now() + Math.random().toString(),
+                monthStr: monthStr, monthName: monthName, sortValue: chronologicalSortValue,
+                entries: [], totalMins: 0
+            };
+
+            const lines = text.split('\n');
+            const dateRegex = /\b(\d{2})\s+(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/i;
+            const timeRegex = /\d{2}:\d{2}/g;
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                const dateMatch = line.match(dateRegex);
+                
+                if (dateMatch) {
+                    const dayNumber = dateMatch[1]; 
+                    const rawDayName = dateMatch[2]; 
+                    const dayName = rawDayName.charAt(0).toUpperCase() + rawDayName.slice(1).toLowerCase();
+                    
+                    let shortMonth = monthName.length >= 3 ? monthName.substring(0, 3).charAt(0).toUpperCase() + monthName.substring(1, 3).toLowerCase() : "Unk";
+                    const formattedDateStr = `${dayNumber} ${shortMonth} (${dayName})`; 
+
+                    const times = line.match(timeRegex);
+                    if (times && times.length >= 2) {
+                        const timeInStr = times[0];
+                        const timeOutStr = times[times.length - 1]; 
+
+                        let inMins = parseTimeStr(timeInStr, false); 
+                        let effectiveInMins = inMins < 420 ? 420 : inMins;
+                        
+                        let [outH, outM] = timeOutStr.split(':').map(Number);
+                        let isOutPM = outH < 12; 
+                        let outMins = parseTimeStr(timeOutStr, isOutPM);
+                        let effectiveOutMins = outMins > 1260 ? 1260 : outMins;
+
+                        let expectedOutMins = effectiveInMins + (9 * 60);
+                        let otDurationMins = effectiveOutMins - expectedOutMins;
+
+                        if (otDurationMins >= 120) {
+                            let finalOtMins = otDurationMins;
+                            if (otDurationMins > 180 && otDurationMins <= 240) finalOtMins = 180;
+                            else if (otDurationMins > 240) finalOtMins = otDurationMins - 60;
+
+                            currentDocument.entries.push({
+                                rawDate: Number(dayNumber), 
+                                date: formattedDateStr, 
+                                dayOfWeek: dayName, // Important for weekend calculation later
+                                timeIn: formatTimeMins(inMins), 
+                                timeOut: formatTimeMins(outMins), 
+                                otIn: formatTimeMins(expectedOutMins), 
+                                otOut: formatTimeMins(effectiveOutMins), 
+                                otHoursMins: formatDuration(finalOtMins),
+                                totalMins: finalOtMins
+                            });
+                            
+                            currentDocument.totalMins += finalOtMins;
+                        }
+                    }
+                }
+            }
+
+            appState.documents.push(currentDocument);
+            return true;
+        }
+
+        // --- Formatting Helpers ---
+        function parseTimeStr(timeStr, isPM) {
+            let [h, m] = timeStr.split(':').map(Number);
+            if (isPM && h !== 12) h += 12;
+            if (!isPM && h === 12) h = 0; 
+            return (h * 60) + m;
+        }
+
+        function formatTimeMins(mins) {
+            let h = Math.floor(mins / 60);
+            let m = mins % 60;
+            let ampm = h >= 12 ? 'PM' : 'AM';
+            h = h % 12; h = h ? h : 12; 
+            return `${h}:${m.toString().padStart(2, '0')} ${ampm}`;
+        }
+
+        function formatDuration(mins) {
+            let h = Math.floor(mins / 60);
+            let m = mins % 60;
+            return `${h}h ${m}m`;
+        }
+
+        // --- UI Rendering ---
+        function renderTabs() {
+            tabsContainer.innerHTML = '';
+            appState.documents.forEach((doc, index) => {
+                const btn = document.createElement('button');
+                const isActive = index === appState.activeTabIndex;
+                btn.className = `whitespace-nowrap py-3 px-6 border-b-2 font-medium text-sm transition-colors focus:outline-none ${
+                    isActive ? 'border-brand-600 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+                }`;
+                btn.textContent = doc.monthStr;
+                btn.onclick = () => {
+                    appState.activeTabIndex = index;
+                    renderTabs(); 
+                    renderResults(); 
+                };
+                tabsContainer.appendChild(btn);
+            });
+        }
+
+        function renderResults() {
+            document.getElementById('empName').textContent = appState.employeeName;
+            document.getElementById('empMonths').textContent = appState.documents.map(d => d.monthStr).join(', ');
+
+            // Calculate Base Financials
+            const showFinancials = appState.monthlySalary > 0;
+            let hourlyRate = 0;
+            if (showFinancials) {
+                hourlyRate = (appState.monthlySalary / 22) / 8;
+            }
+
+            // Toggle UI columns based on salary existence
+            document.querySelectorAll('.financial-col').forEach(el => {
+                if (showFinancials) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+
+            const finSummaryBlock = document.getElementById('financialSummaryBlock');
+            if (showFinancials) finSummaryBlock.classList.remove('hidden');
+            else finSummaryBlock.classList.add('hidden');
+
+            tableBody.innerHTML = '';
+            const activeDocument = appState.documents[appState.activeTabIndex];
+
+            if (activeDocument.entries.length === 0) {
+                tableBody.parentElement.parentElement.classList.add('hidden');
+                noDataMessage.classList.remove('hidden');
+                tableFoot.classList.add('hidden');
+            } else {
+                tableBody.parentElement.parentElement.classList.remove('hidden');
+                noDataMessage.classList.add('hidden');
+                tableFoot.classList.remove('hidden');
+
+                let totalGrossPay = 0;
+
+                activeDocument.entries.forEach(entry => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50 transition-colors';
+                    
+                    // Core columns
+                    let html = `
+                        <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-slate-900">${entry.date}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-600">${entry.timeIn}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-600">${entry.timeOut}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-600 bg-brand-50/50">${entry.otIn}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm text-slate-600 bg-brand-50/50">${entry.otOut}</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-sm font-bold text-brand-700">${entry.otHoursMins}</td>
+                    `;
+
+                    // Add financial columns dynamically
+                    if (showFinancials) {
+                        const isWeekend = entry.dayOfWeek === 'Sat' || entry.dayOfWeek === 'Sun';
+                        const multiplier = isWeekend ? 1.5 : 1.25;
+                        const pay = (entry.totalMins / 60) * hourlyRate * multiplier;
+                        
+                        totalGrossPay += pay;
+                        
+                        // Cache values for export logic
+                        entry._multiplierStr = `${multiplier}x`;
+                        entry._payVal = pay;
+
+                        html += `
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-right text-emerald-600 bg-emerald-50/30">${multiplier}x</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm font-semibold text-right text-emerald-700 bg-emerald-50/30">${currencyFormatter.format(pay)}</td>
+                        `;
+                    }
+
+                    tr.innerHTML = html;
+                    tableBody.appendChild(tr);
+                });
+
+                document.getElementById('totalOtText').textContent = formatDuration(activeDocument.totalMins);
+                
+                // Update Financial Summaries
+                if (showFinancials) {
+                    document.getElementById('totalPayText').textContent = currencyFormatter.format(totalGrossPay);
+                    
+                    const tax = totalGrossPay * 0.20;
+                    const netPay = totalGrossPay - tax;
+
+                    document.getElementById('summaryGross').textContent = currencyFormatter.format(totalGrossPay);
+                    document.getElementById('summaryTax').textContent = currencyFormatter.format(tax);
+                    document.getElementById('summaryNet').textContent = currencyFormatter.format(netPay);
+                }
+            }
+            resultsSection.classList.remove('hidden');
+        }
+
+        // --- Export Functions ---
+        function getAllEntriesWithFinancials() {
+            let allEntries = [];
+            const showFinancials = appState.monthlySalary > 0;
+            const hourlyRate = showFinancials ? (appState.monthlySalary / 22) / 8 : 0;
+
+            appState.documents.forEach(doc => {
+                doc.entries.forEach(entry => {
+                    let fullEntry = { ...entry };
+                    if (showFinancials) {
+                        const isWeekend = fullEntry.dayOfWeek === 'Sat' || fullEntry.dayOfWeek === 'Sun';
+                        const multiplier = isWeekend ? 1.5 : 1.25;
+                        const pay = (fullEntry.totalMins / 60) * hourlyRate * multiplier;
+                        fullEntry._multiplierStr = `${multiplier}x`;
+                        fullEntry._payVal = pay;
+                    }
+                    allEntries.push(fullEntry);
+                });
+            });
+            return allEntries;
+        }
+
+        function exportToCSV() {
+            const allEntries = getAllEntriesWithFinancials();
+            if (allEntries.length === 0) { showAlert("Notice", "No overtime data to export."); return; }
+            
+            const showFinancials = appState.monthlySalary > 0;
+            
+            let headers = ["Date", "Time In", "Time Out", "OT In (Expected)", "OT Out", "OT Hours"];
+            if (showFinancials) {
+                headers.push("Rate Multiplier", "Est. Pay (Gross PHP)");
+            }
+
+            let csvContent = `Employee Name,${appState.employeeName}\n`;
+            csvContent += `Scanned Periods,"${appState.documents.map(d => d.monthStr).join(', ')}"\n`;
+            if (showFinancials) {
+                csvContent += `Monthly Salary Setup,PHP ${appState.monthlySalary}\n`;
+            }
+            csvContent += `\n${headers.join(",")}\n`;
+            
+            let grandTotalMins = 0;
+            let grandTotalGross = 0;
+
+            allEntries.forEach(entry => {
+                grandTotalMins += entry.totalMins;
+                let row = [entry.date, entry.timeIn, entry.timeOut, entry.otIn, entry.otOut, entry.otHoursMins];
+                if (showFinancials) {
+                    grandTotalGross += entry._payVal;
+                    row.push(entry._multiplierStr, entry._payVal.toFixed(2));
+                }
+                csvContent += row.join(",") + "\n";
+            });
+            
+            let footer = `,,,,Consolidated Total,${formatDuration(grandTotalMins)}`;
+            if (showFinancials) {
+                footer += `,,${grandTotalGross.toFixed(2)}\n`;
+                const tax = grandTotalGross * 0.20;
+                const net = grandTotalGross - tax;
+                footer += `,,,,,,Less Est. Tax (20%),${tax.toFixed(2)}\n`;
+                footer += `,,,,,,Est. Net OT Pay,${net.toFixed(2)}\n`;
+                footer += `\n* Disclaimer: Financial computations (Gross and Net OT) are estimates only.`;
+            } else { footer += "\n"; }
+
+            csvContent += footer;
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `Consolidated_OT_${appState.employeeName.replace(/[^a-z0-9]/gi, '_')}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function exportToPDF() {
+            const allEntries = getAllEntriesWithFinancials();
+            if (allEntries.length === 0) { showAlert("Notice", "No overtime data to export."); return; }
+
+            const showFinancials = appState.monthlySalary > 0;
+            
+            // Switch to landscape if we have financial columns to fit everything nicely
+            const doc = new window.jspdf.jsPDF({
+                orientation: showFinancials ? 'landscape' : 'portrait'
+            });
+            const pageWidth = doc.internal.pageSize.width;
+
+            const centerText = (text, y) => {
+                const textWidth = doc.getStringUnitWidth(text) * doc.internal.getFontSize() / doc.internal.scaleFactor;
+                doc.text(text, (pageWidth - textWidth) / 2, y);
+            }
+
+            // Header
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(16);
+            doc.setTextColor(15, 23, 42); 
+            centerText("CONSOLIDATED OVERTIME REPORT", 20);
+            
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10);
+            doc.setTextColor(100, 116, 139); 
+            centerText(`Generated on: ${new Date().toLocaleDateString()}`, 26);
+
+            // Summary Block
+            doc.setFontSize(11);
+            doc.setTextColor(15, 23, 42);
+            doc.setDrawColor(203, 213, 225); 
+            doc.line(14, 32, pageWidth - 14, 32);
+
+            let startY = 40;
+            doc.setFont("helvetica", "bold");
+            doc.text("Name:", 14, startY);
+            doc.setFont("helvetica", "normal");
+            doc.text(appState.employeeName, 35, startY);
+
+            doc.setFont("helvetica", "bold");
+            doc.text("Periods:", 100, startY);
+            doc.setFont("helvetica", "normal");
+            
+            const monthsText = doc.splitTextToSize(appState.documents.map(d => d.monthStr).join(', '), showFinancials ? 150 : 80);
+            doc.text(monthsText, 120, startY);
+
+            // AutoTable Setup
+            let tableCols = ["Date", "Time In", "Time Out", "OT In (Expected)", "OT Out", "OT Hours"];
+            if (showFinancials) {
+                tableCols.push("Rate", "Est. Pay (Gross)");
+            }
+
+            let grandTotalMins = 0;
+            let grandTotalGross = 0;
+
+            const tableRows = allEntries.map(entry => {
+                grandTotalMins += entry.totalMins;
+                let row = [entry.date, entry.timeIn, entry.timeOut, entry.otIn, entry.otOut, entry.otHoursMins];
+                if (showFinancials) {
+                    grandTotalGross += entry._payVal;
+                    row.push(entry._multiplierStr, currencyFormatter.format(entry._payVal));
+                }
+                return row;
+            });
+
+            // Prepare Footer structure depending on financial setup
+            let footData = [];
+            if (showFinancials) {
+                const tax = grandTotalGross * 0.20;
+                const net = grandTotalGross - tax;
+                
+                footData.push([{ content: 'Consolidated OT:', colSpan: 5, styles: { halign: 'right', fontStyle: 'bold' } }, { content: formatDuration(grandTotalMins), styles: { fontStyle: 'bold', textColor: [2, 132, 199] } }, { content: 'Est. Gross:', styles: { halign: 'right', fontStyle: 'bold' } }, { content: currencyFormatter.format(grandTotalGross), styles: { fontStyle: 'bold', textColor: [4, 120, 87] } }]);
+                footData.push([{ content: 'Less Est. Tax (20%):', colSpan: 7, styles: { halign: 'right', fontStyle: 'normal' } }, { content: currencyFormatter.format(tax), styles: { fontStyle: 'normal', textColor: [100, 116, 139] } }]);
+                footData.push([{ content: 'Est. Net OT Pay:', colSpan: 7, styles: { halign: 'right', fontStyle: 'bold' } }, { content: currencyFormatter.format(net), styles: { fontStyle: 'bold', textColor: [4, 120, 87] } }]);
+            } else {
+                footData.push([{ content: 'Consolidated Valid Overtime:', colSpan: 5, styles: { halign: 'right', fontStyle: 'bold' } }, { content: formatDuration(grandTotalMins), styles: { fontStyle: 'bold', textColor: [2, 132, 199] } }]);
+            }
+
+            let colStyles = {};
+            if (showFinancials) {
+                colStyles = { 
+                    5: { fontStyle: 'bold', textColor: [3, 105, 161] },
+                    7: { fontStyle: 'bold', halign: 'right', textColor: [4, 120, 87] }
+                };
+            } else {
+                colStyles = { 5: { fontStyle: 'bold', textColor: [3, 105, 161] } };
+            }
+
+            doc.autoTable({
+                startY: startY + (monthsText.length * 5) + 5,
+                head: [tableCols],
+                body: tableRows,
+                theme: 'striped',
+                headStyles: { fillColor: [2, 132, 199], textColor: [255, 255, 255], fontStyle: 'bold' },
+                styles: { font: 'helvetica', fontSize: showFinancials ? 9 : 10, cellPadding: 4 },
+                columnStyles: colStyles,
+                foot: footData,
+                footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42] }
+            });
+
+            if (showFinancials) {
+                doc.setFont("helvetica", "italic");
+                doc.setFontSize(8);
+                doc.setTextColor(100, 116, 139);
+                doc.text("* Disclaimer: Computed net and gross OT pay are estimates only.", 14, doc.internal.pageSize.height - 10);
+            }
+
+            doc.save(`Consolidated_OT_${appState.employeeName.replace(/[^a-z0-9]/gi, '_')}.pdf`);
+        }
+    </script>
+</body>
+</html>
